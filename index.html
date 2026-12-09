@@ -478,7 +478,7 @@ ${dash}<g fill="#ffc45a">${lights}</g>
 <path id="tktr" d="" fill="none" stroke="#fff1c4" stroke-width="2.2" stroke-linecap="round" stroke-dasharray="1.5 9"/>
 ${plane}</svg></div>`};
 const todayS=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
-const offLive=o=>o&&o.on&&(!o.until||o.until>=todayS());
+const offOk=o=>!!(o&&(tx(o.name)||o.img||o.video||tx(o.desc)));const offLive=o=>o&&o.on&&offOk(o)&&(!o.until||o.until>=todayS());
 const offFor=pg=>{let a=(S.offers||[]).filter(o=>offLive(o)&&o.page==pg).reverse();if(pg=='umrah')a=a.concat((S.packages||[]).filter(offLive));if(pg=='hotels')a=a.concat((S.hotels||[]).filter(offLive));return a};
 const offLbl=pg=>{const n=offFor(pg).length;return (pg=='umrah'?(L=='en'?'Packages':'Packages'):t('offB'))+(n?' ('+n+')':'')};
 const priceStr=it=>{const p=String(it.price||'').trim();if(!p)return '';return it.cur&&!/[A-Za-z]/.test(p)?it.cur+' '+p:p};
@@ -648,7 +648,7 @@ async function vShrink(fl){if(!/^image\/(jpeg|png|webp|heic|heif)/i.test(fl.type
 let vStat={m:'',bad:0},vDf={t:'',c:'',l:''};
 const vMsg=(m,bad)=>{vStat={m,bad:bad?1:0};document.querySelectorAll('#vcs,#vcs2').forEach(st=>{st.textContent=m;st.style.color=bad?'#C0392B':'';st.style.fontWeight=bad?'600':''});if(bad){const q=$('#vcs2');if(q&&q.scrollIntoView)q.scrollIntoView({block:'center',behavior:'smooth'})}};
 document.addEventListener('input',e=>{const x=e.target;if(x&&x.id=='vct')vDf.t=x.value;else if(x&&x.id=='vcc')vDf.c=x.value;else if(x&&x.id=='vcw')vDf.l=x.value});
-async function vSave(){if(!db)return 'No database connection in this view.';const kb=Math.round(JSON.stringify(S).length/1024);try{await Promise.race([db.doc('site/main').set(JSON.parse(JSON.stringify(S))),new Promise((_,rj)=>setTimeout(()=>rj(new Error('no reply from the server after 30 seconds')),30000))]);dirty=false;return ''}catch(e){return ((e&&(e.message||e.code))||'unknown error')+' ('+kb+' KB)'}}
+async function vSave(){if(!db)return 'No database connection in this view.';const kb=Math.round(JSON.stringify(S).length/1024);try{if(Array.isArray(S.offers))S.offers=S.offers.filter(offOk);await Promise.race([db.doc('site/main').set(JSON.parse(JSON.stringify(S))),new Promise((_,rj)=>setTimeout(()=>rj(new Error('no reply from the server after 30 seconds')),30000))]);dirty=false;return ''}catch(e){return ((e&&(e.message||e.code))||'unknown error')+' ('+kb+' KB)'}}
 document.addEventListener('change',async e=>{const x=e.target;if(!x||(x.id!='vcf'&&x.id!='vcv')||!x.files[0])return;let fl=x.files[0],isV=x.id=='vcv'||/^video\//.test(fl.type),mb=(fl.size/1048576).toFixed(1);
 if(!assets){vMsg(L=='en'?'Upload is not available in this view. Open the page in Chrome while signed in to claude.ai, or paste a YouTube/Facebook link below.':'Is view mein upload nahi ho sakta. Page ko Chrome mein kholen (claude.ai login ke saath), ya neeche YouTube/Facebook ka link daalein.',1);x.value='';return}
 if(isV&&fl.size>VLIM){vDr={url:'',kind:'',name:'',busy:true};const o0=fl.size;vMsg(vidMsg(o0,0));try{fl=await vidFit(fl,p=>vMsg(vidMsg(o0,p)));mb=(fl.size/1048576).toFixed(1)}catch(z){vMsg(vidErr(z),1);x.value='';vDr={url:'',kind:'',name:'',busy:false};return}}
@@ -1444,7 +1444,7 @@ document.addEventListener('keydown',e=>{if(e.key!='Enter')return;const t=e.targe
 function render(keep){const y=scrollY;$('#app').innerHTML='<div class="hd'+(route=='home'&&S.hero.img?' ov':'')+'">'+head()+'</div><div class="'+(anim?'pg':'')+'">'+page()+'</div>'+foot();anim=false;if(keep)scrollTo(0,y);fx();onScroll();glMount();if(route=='home')rgInit();glassInit();if(route=='home')heroLive();bgScene();isFxAll();myEnqRefresh()}
 let navStack=[],navPos=[],backY=null;
 function go(r,np){if(!np&&route&&r!=route){navStack.push(route);navPos.push(window.scrollY||0);if(navStack.length>30){navStack.shift();navPos.shift()}}menuOpen=false;pick='';svcTab='';anim=true;route=r;history.replaceState(null,'','#'+r);render();if(backY!==null){const y=backY;backY=null;scrollTo(0,y);setTimeout(()=>scrollTo(0,y),120);setTimeout(()=>scrollTo(0,y),450)}else scrollTo(0,0)}
-async function save(){if(!db)return pcA('No database connection in this view.');try{await db.doc('site/main').set(JSON.parse(JSON.stringify(S)));dirty=false;render(1)}catch(e){pcA('Could not save: '+(e.message||e.code))}}
+async function save(){if(!db)return pcA('No database connection in this view.');try{if(Array.isArray(S.offers))S.offers=S.offers.filter(offOk);await db.doc('site/main').set(JSON.parse(JSON.stringify(S)));dirty=false;render(1)}catch(e){pcA('Could not save: '+(e.message||e.code))}}
 document.addEventListener('click',async e=>{const r=e.target.closest('[data-r]');if(r){e.preventDefault();return go(r.dataset.r)}
 const a=e.target.closest('[data-a]');if(!a)return;const d=a.dataset,c=d.c,i=+d.i,A=d.a;
 if(A=='lang'){L=d.v;render(1)}else if(A=='scroll'){e.preventDefault();$('#svcs')?.scrollIntoView({behavior:'smooth'})}
